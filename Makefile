@@ -1,4 +1,4 @@
-NAME=draft-baeumer-ssh-compression-deprecate
+NAME=draft-baeumer-sshm-deprecate-compression-00
 
 .PHONY: all
 all: drafts

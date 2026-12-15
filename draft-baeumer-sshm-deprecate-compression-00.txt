@@ -5,25 +5,21 @@
 Internet Engineering Task Force                                F. Bäumer
 Internet-Draft                                              M. Brinkmann
 Updates: 4253, 8308 (if approved)                 Ruhr University Bochum
-Intended status: Best Current Practice                   9 December 2026
-Expires: 12 June 2027
+Intended status: Standards Track                        15 December 2026
+Expires: 18 June 2027
 
 
  Deprecating Transport Layer Protocol Compression in Secure Shell (SSH)
-               draft-baeumer-ssh-compression-deprecate-00
+              draft-baeumer-sshm-deprecate-compression-00
 
 Abstract
 
-   This document updates RFC 4253 to deprecate the use of compression in
-   the Secure Shell (SSH) Transport Layer Protocol.  Compression at this
-   layer can introduce side channels that allow an attacker to infer
-   information about the plaintext through differences in observed
-   packet lengths.  This document also updates RFC 8308 by deprecating
-   the delay-compression extension.
-
-   Where compression is needed by an application, this document
-   recommends confining compression to application data for which the
-   application can separate secrets from attacker-controlled input.
+   Compression in the Secure Shell (SSH) Transport Layer Protocol can
+   allow an attacker to infer information about the plaintext from
+   differences in encrypted packet lengths.  This document updates RFC
+   4253 to deprecate compression in the SSH Transport Layer Protocol.
+   It also updates RFC 8308 to deprecate the "delay-compression"
+   extension.
 
 Status of This Memo
 
@@ -40,24 +36,31 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 12 June 2027.
+   This Internet-Draft will expire on 18 June 2027.
 
 Copyright Notice
 
    Copyright (c) 2026 IETF Trust and the persons identified as the
    document authors.  All rights reserved.
 
-   This document is subject to BCP 78 and the IETF Trust's Legal
-   Provisions Relating to IETF Documents (https://trustee.ietf.org/
-   license-info) in effect on the date of publication of this document.
 
 
 
-Baeumer & Brinkmann       Expires 12 June 2027                  [Page 1]
+
+
+
+
+
+
+
+Baeumer & Brinkmann       Expires 18 June 2027                  [Page 1]
 
 Internet-Draft       Deprecating Compression in SSH        December 2026
 
 
+   This document is subject to BCP 78 and the IETF Trust's Legal
+   Provisions Relating to IETF Documents (https://trustee.ietf.org/
+   license-info) in effect on the date of publication of this document.
    Please review these documents carefully, as they describe your rights
    and restrictions with respect to this document.  Code Components
    extracted from this document must include Revised BSD License text as
@@ -67,7 +70,7 @@ Internet-Draft       Deprecating Compression in SSH        December 2026
 Table of Contents
 
    1.  Introduction  . . . . . . . . . . . . . . . . . . . . . . . .   2
-     1.1.  Requirements Language . . . . . . . . . . . . . . . . . .   2
+     1.1.  Requirements Language . . . . . . . . . . . . . . . . . .   3
    2.  Deprecation of SSH Transport Compression  . . . . . . . . . .   3
    3.  Deprecation of the delay-compression Extension  . . . . . . .   3
    4.  Security Considerations . . . . . . . . . . . . . . . . . . .   3
@@ -75,6 +78,8 @@ Table of Contents
    6.  References  . . . . . . . . . . . . . . . . . . . . . . . . .   4
      6.1.  Normative References  . . . . . . . . . . . . . . . . . .   4
      6.2.  Informative References  . . . . . . . . . . . . . . . . .   4
+   Appendix A.  Implementation Status  . . . . . . . . . . . . . . .   5
+   Acknowledgements  . . . . . . . . . . . . . . . . . . . . . . . .   5
    Authors' Addresses  . . . . . . . . . . . . . . . . . . . . . . .   5
 
 1.  Introduction
@@ -94,10 +99,20 @@ Table of Contents
    channel and observe encrypted traffic lengths can recover secrets
    carried on another channel in the same direction [BB26].
 
-   The transport has no indication of which bytes an application
-   considers secret or which inputs an attacker can influence.  This
+   At the initial key exchange, operators may not know which channels
+   will later share the connection.  Although the parties can
+   renegotiate compression during key re-exchange (Section 9 of
+   [RFC4253]), they cannot disable it for an individual channel.  This
    document updates [RFC4253] and [RFC8308] to deprecate compression
    throughout the SSH transport.
+
+
+
+
+Baeumer & Brinkmann       Expires 18 June 2027                  [Page 2]
+
+Internet-Draft       Deprecating Compression in SSH        December 2026
+
 
 1.1.  Requirements Language
 
@@ -106,13 +121,6 @@ Table of Contents
    "OPTIONAL" in this document are to be interpreted as described in BCP
    14 [RFC2119] [RFC8174] when, and only when, they appear in all
    capitals, as shown here.
-
-
-
-Baeumer & Brinkmann       Expires 12 June 2027                  [Page 2]
-
-Internet-Draft       Deprecating Compression in SSH        December 2026
-
 
 2.  Deprecation of SSH Transport Compression
 
@@ -150,25 +158,21 @@ Internet-Draft       Deprecating Compression in SSH        December 2026
 
 4.  Security Considerations
 
-   Disabling transport compression removes the shared compression state
-   through which one SSH channel can disclose information about another.
-   Encrypted traffic still exposes lengths and timing, which can reveal
-   information about an interactive session.
-
-   Application-level compression can still leak information about
-   plaintext through ciphertext lengths, even when confined to a single
-   SSH channel.  Applications should therefore assess whether the
-   resulting length leakage is acceptable and avoid compressing
-   sensitive data when it is not.
+   Restricting DEFLATE [RFC1951] to Huffman coding alone provides only
+   partial mitigation.  Disabling LZ77 prevents cross-channel dictionary
+   matches in the sender's direction, but SSH provides no way to
+   negotiate the same restriction with the peer.
 
 
 
-
-
-Baeumer & Brinkmann       Expires 12 June 2027                  [Page 3]
+Baeumer & Brinkmann       Expires 18 June 2027                  [Page 3]
 
 Internet-Draft       Deprecating Compression in SSH        December 2026
 
+
+   Disabling transport compression in both directions eliminates the
+   shared dictionary risk.  Traffic lengths and timing can still reveal
+   information about an interactive session.
 
 5.  IANA Considerations
 
@@ -214,17 +218,43 @@ Internet-Draft       Deprecating Compression in SSH        December 2026
    [RD12]     Rizzo, J. and T. Duong, "The CRIME Attack", Ekoparty
               Security Conference, September 2012.
 
+
+
+
+Baeumer & Brinkmann       Expires 18 June 2027                  [Page 4]
+
+Internet-Draft       Deprecating Compression in SSH        December 2026
+
+
+   [RFC1951]  Deutsch, P., "DEFLATE Compressed Data Format Specification
+              version 1.3", RFC 1951, DOI 10.17487/RFC1951, May 1996,
+              <https://www.rfc-editor.org/info/rfc1951>.
+
    [RFC4254]  Ylonen, T. and C. Lonvick, Ed., "The Secure Shell (SSH)
               Connection Protocol", RFC 4254, DOI 10.17487/RFC4254,
               January 2006, <https://www.rfc-editor.org/info/rfc4254>.
 
+   [RFC7942]  Sheffer, Y. and A. Farrel, "Improving Awareness of Running
+              Code: The Implementation Status Section", BCP 205,
+              RFC 7942, DOI 10.17487/RFC7942, July 2016,
+              <https://www.rfc-editor.org/info/rfc7942>.
 
+Appendix A.  Implementation Status
 
+   This section is to be removed before publishing as an RFC.
 
-Baeumer & Brinkmann       Expires 12 June 2027                  [Page 4]
-
-Internet-Draft       Deprecating Compression in SSH        December 2026
+   This section tracks implementations of this specification in
+   accordance with [RFC7942].  This revision lists no implementations.
 
+   Implementers are invited to send implementation reports to the
+   authors of this document.  Reports should include the implementation
+   name, version, client or server role, and behavior during initial key
+   exchange, key re-exchange, and extension negotiation.
+
+Acknowledgements
+
+   The authors thank Rich Salz, Job Snijders, and Loganaden Velvindron
+   for their feedback on the initial draft.
 
 Authors' Addresses
 
@@ -247,34 +277,4 @@ Authors' Addresses
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Baeumer & Brinkmann       Expires 12 June 2027                  [Page 5]
+Baeumer & Brinkmann       Expires 18 June 2027                  [Page 5]

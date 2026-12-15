@@ -12,9 +12,9 @@
 
 <rfc
   xmlns:xi="http://www.w3.org/2001/XInclude"
-  category="bcp"
+  category="std"
   consensus="true"
-  docName="draft-baeumer-ssh-compression-deprecate-00"
+  docName="draft-baeumer-sshm-deprecate-compression-00"
   ipr="trust200902"
   obsoletes=""
   sortRefs="true"
@@ -26,7 +26,7 @@
   <front>
     <title abbrev="Deprecating Compression in SSH">Deprecating Transport Layer Protocol Compression in Secure Shell (SSH)</title>
 
-    <seriesInfo name="Internet-Draft" value="draft-baeumer-ssh-compression-deprecate-00"/>
+    <seriesInfo name="Internet-Draft" value="draft-baeumer-sshm-deprecate-compression-00"/>
 
     <author fullname="Fabian B&auml;umer" asciiFullname="Fabian Baeumer" initials="F." surname="B&auml;umer" asciiSurname="Baeumer">
       <organization>Ruhr University Bochum</organization>
@@ -53,7 +53,7 @@
       </address>
     </author>
 
-    <date year="2026" month="December" day="9"/>
+    <date year="2026" month="December" day="15"/>
     <area>General</area>
     <workgroup>Internet Engineering Task Force</workgroup>
 
@@ -63,18 +63,12 @@
     <keyword>deprecation</keyword>
 
     <abstract>
-      <t>This document updates RFC 4253 to deprecate the use of compression in
-        the Secure Shell (SSH) Transport Layer Protocol. Compression at this
-        layer can introduce side channels that allow an attacker to infer
-        information about the plaintext through differences in observed packet
-        lengths. This document also updates RFC 8308 by deprecating the
-        delay-compression extension.
-      </t>
-
-      <t>Where compression is needed by an application, this document recommends
-        confining compression to application data for which the application
-        can separate secrets from attacker-controlled input.
-      </t>
+      <t>Compression in the Secure Shell (SSH) Transport Layer Protocol can
+        allow an attacker to infer information about the plaintext from
+        differences in encrypted packet lengths. This document updates
+        RFC 4253 to deprecate compression in the SSH Transport Layer Protocol.
+        It also updates RFC 8308 to deprecate the "delay-compression"
+        extension.</t>
     </abstract>
 
   </front>
@@ -97,10 +91,12 @@
         on one channel and observe encrypted traffic lengths can recover
         secrets carried on another channel in the same direction
         <xref target="BB26"/>.</t>
-      <t>The transport has no indication of which bytes an application
-        considers secret or which inputs an attacker can influence. This
-        document updates <xref target="RFC4253"/> and <xref target="RFC8308"/>
-        to deprecate compression throughout the SSH transport.</t>
+      <t>At the initial key exchange, operators may not know which channels
+        will later share the connection. Although the parties can renegotiate
+        compression during key re-exchange (<xref target="RFC4253" section="9"/>),
+        they cannot disable it for an individual channel. This document updates
+        <xref target="RFC4253"/> and <xref target="RFC8308"/> to deprecate
+        compression throughout the SSH transport.</t>
 
       <section>
         <name>Requirements Language</name>
@@ -146,15 +142,13 @@
 
     <section anchor="Security">
       <name>Security Considerations</name>
-      <t>Disabling transport compression removes the shared compression state
-        through which one SSH channel can disclose information about another.
-        Encrypted traffic still exposes lengths and timing, which can reveal
+      <t>Restricting DEFLATE <xref target="RFC1951"/> to Huffman coding
+        alone provides only partial mitigation. Disabling LZ77 prevents
+        cross-channel dictionary matches in the sender's direction, but SSH
+        provides no way to negotiate the same restriction with the peer.</t>
+      <t>Disabling transport compression in both directions eliminates the
+        shared dictionary risk. Traffic lengths and timing can still reveal
         information about an interactive session.</t>
-      <t>Application-level compression can still leak information about
-        plaintext through ciphertext lengths, even when confined to a single
-        SSH channel. Applications should therefore assess whether the resulting
-        length leakage is acceptable and avoid compressing sensitive data when
-        it is not.</t>
     </section>
 
     <section anchor="IANA">
@@ -175,6 +169,8 @@
       </references>
       <references>
         <name>Informative References</name>
+        <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.1951.xml"/>
+        <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.7942.xml"/>
         <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.4254.xml"/>
         <reference anchor="GHP13" target="https://breachattack.com/resources/BREACH%20-%20SSL,%20gone%20in%2030%20seconds.pdf">
           <front>
@@ -213,5 +209,22 @@
         </reference>
       </references>
     </references>
+
+    <section anchor="implementation-status" removeInRFC="true">
+      <name>Implementation Status</name>
+      <t>This section tracks implementations of this specification in
+        accordance with <xref target="RFC7942"/>. This revision lists no
+        implementations.</t>
+      <t>Implementers are invited to send implementation reports to the
+        authors of this document. Reports should include the implementation
+        name, version, client or server role, and behavior during initial key
+        exchange, key re-exchange, and extension negotiation.</t>
+    </section>
+
+    <section anchor="acknowledgements" numbered="false">
+      <name>Acknowledgements</name>
+      <t>The authors thank Rich Salz, Job Snijders, and Loganaden Velvindron
+        for their feedback on the initial draft.</t>
+    </section>
   </back>
 </rfc>
